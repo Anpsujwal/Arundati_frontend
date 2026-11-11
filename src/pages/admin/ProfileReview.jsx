@@ -109,7 +109,11 @@ export default function ProfileReview() {
 
         {data.account_status === 'Pending_ID' && (
           <div style={{ display:'flex', gap:'var(--space-3)', flexWrap:'wrap' }}>
-            <button className="btn btn-primary btn-lg" onClick={() => handleVerify('Approved')} disabled={acting}>
+            <button
+              className="btn btn-primary btn-lg"
+              onClick={() => handleVerify('Approved')}
+              disabled={acting}
+            >
               <CheckCircle size={18} /> Approve Profile
             </button>
             <button className="btn btn-outline btn-lg" style={{ color:'var(--color-error)', borderColor:'var(--color-error)' }}
@@ -131,6 +135,28 @@ export default function ProfileReview() {
           <Trash2 size={18} /> Delete User
         </button>
       </div>
+
+      {data.registration_step < 6 && (
+        <div style={{
+          background: '#fffbeb',
+          border: '1px solid #f59e0b',
+          borderRadius: 'var(--radius-md)',
+          padding: 'var(--space-4)',
+          marginBottom: 'var(--space-6)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 'var(--space-3)',
+          color: '#b45309',
+        }}>
+          <span style={{ fontSize: '1.4rem' }}>⏳</span>
+          <div>
+            <strong style={{ fontSize: 'var(--text-sm)' }}>Registration Application Incomplete (Step {data.registration_step || 1} of 6)</strong>
+            <p style={{ margin: 'var(--space-1) 0 0', fontSize: 'var(--text-xs)', color: '#92400e', lineHeight: 1.4 }}>
+              This applicant has only completed Step {data.registration_step || 1} of 6 and has not submitted their final application yet. All 6 steps must be filled by the applicant before approval.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Reject reason form */}
       {showRejectForm && (
@@ -242,6 +268,18 @@ export default function ProfileReview() {
             <InfoRow label="Height" value={formatHeight(data.height_cm)} />
             <InfoRow label="City" value={data.city} />
             <InfoRow label="Dietary Habit" value={data.dietary_habit} />
+          </Section>
+
+          <Section title="Birth &amp; Horoscope Details (Step 3)">
+            <InfoRow label="Date of Birth" value={formatDate(data.date_of_birth)} />
+            <InfoRow label="Time of Birth" value={data.astro?.birth_time || '(Not provided)'} />
+            <InfoRow label="Birth Place" value={data.astro?.birth_place || '(Not provided)'} />
+            <InfoRow label="Coordinates" value={
+              data.astro?.latitude != null && data.astro?.longitude != null
+                ? `${Number(data.astro.latitude).toFixed(4)}° N, ${Number(data.astro.longitude).toFixed(4)}° E`
+                : (data.astro?.birth_place ? 'Pending Auto-Geocode on Approval' : '(Missing)')
+            } />
+            <InfoRow label="Timezone" value={data.astro?.timezone || 'Asia/Kolkata'} />
           </Section>
 
           <Section title="Education &amp; Profession">

@@ -10,6 +10,8 @@ export default function Step3Birth({ onNext, onBack }) {
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [detectingCoords, setDetectingCoords] = useState(false);
+  const [coordsStatus, setCoordsStatus] = useState('');
 
   useEffect(() => {
     profileApi.me().then((r) => {
@@ -23,6 +25,9 @@ export default function Step3Birth({ onNext, onBack }) {
           longitude: a.longitude != null ? String(a.longitude) : '',
           timezone: a.timezone || 'Asia/Kolkata',
         }));
+        if (a.latitude != null && a.longitude != null) {
+          setCoordsStatus('detected');
+        }
       }
     }).catch(() => {});
   }, []);
@@ -30,6 +35,33 @@ export default function Step3Birth({ onNext, onBack }) {
   const set = (k, v) => {
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k]) setErrors((e) => ({ ...e, [k]: null }));
+    if (k === 'birth_place') setCoordsStatus('');
+  };
+
+  const handleDetectCoords = async (placeToGeocode) => {
+    const query = (placeToGeocode || form.birth_place || '').trim();
+    if (!query || query.length < 2) return null;
+    setDetectingCoords(true);
+    try {
+      const res = await profileApi.geocode(query);
+      const data = res.data?.data;
+      if (data?.found && data.latitude != null && data.longitude != null) {
+        setForm((f) => ({
+          ...f,
+          latitude: String(data.latitude),
+          longitude: String(data.longitude),
+        }));
+        setCoordsStatus('detected');
+        return { latitude: data.latitude, longitude: data.longitude };
+      } else {
+        setCoordsStatus('not_found');
+      }
+    } catch (_) {
+      setCoordsStatus('error');
+    } finally {
+      setDetectingCoords(false);
+    }
+    return null;
   };
 
   const err = (k) => errors[k] && <p className="input-error-msg">{errors[k]}</p>;
@@ -51,11 +83,23 @@ export default function Step3Birth({ onNext, onBack }) {
     }
     setLoading(true);
     try {
+      let lat = form.latitude ? parseFloat(form.latitude) : null;
+      let lng = form.longitude ? parseFloat(form.longitude) : null;
+
+      // Auto-detect if user hasn't provided coordinates
+      if (lat == null || lng == null) {
+        const detected = await handleDetectCoords(form.birth_place);
+        if (detected) {
+          lat = detected.latitude;
+          lng = detected.longitude;
+        }
+      }
+
       await profileApi.step3({
         ...form,
         birth_place: form.birth_place.trim(),
-        latitude: form.latitude ? parseFloat(form.latitude) : null,
-        longitude: form.longitude ? parseFloat(form.longitude) : null,
+        latitude: lat,
+        longitude: lng,
       });
       toast.success('Birth information saved!');
       onNext();
@@ -98,24 +142,56 @@ export default function Step3Birth({ onNext, onBack }) {
             {err('timezone')}
           </div>
           <div className="input-group col-span-2">
-            <label className="input-label" htmlFor="birth_place">Birth Place <span className="required">*</span></label>
-            <input id="birth_place" type="text" className={`input ${errors.birth_place ? 'error' : ''}`} value={form.birth_place}
-              onChange={(e) => set('birth_place', e.target.value)}
-              placeholder="e.g. Tirupati, Andhra Pradesh, India" />
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline' }}>
+              <label className="input-label" htmlFor="birth_place">Birth Place <span className="required">*</span></label>
+              {detectingCoords && (
+                <span style={{ fontSize:'var(--text-xs)', color:'var(--color-primary)' }}>
+                  Detecting coordinates…
+                </span>
+              )}
+            </div>
+            <div style={{ display:'flex', gap:'var(--space-2)' }}>
+              <input id="birth_place" type="text" className={`input ${errors.birth_place ? 'error' : ''}`} value={form.birth_place}
+                onChange={(e) => set('birth_place', e.target.value)}
+                onBlur={() => { if (!form.latitude || !form.longitude) handleDetectCoords(); }}
+                placeholder="e.g. Tirupati, Andhra Pradesh, India" style={{ flex: 1 }} />
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => handleDetectCoords()}
+                disabled={detectingCoords || !form.birth_place?.trim()}
+                title="Detect Latitude & Longitude from place name"
+                style={{ flexShrink: 0 }}
+              >
+                {detectingCoords ? 'Locating…' : 'Detect Coords'}
+              </button>
+            </div>
             {err('birth_place')}
+
+            {coordsStatus === 'detected' && form.latitude && form.longitude && (
+              <p style={{ fontSize:'var(--text-xs)', color:'var(--color-leaf)', marginTop:'var(--space-1)', fontWeight:600 }}>
+                ✓ Coordinates detected: {Number(form.latitude).toFixed(4)}° N, {Number(form.longitude).toFixed(4)}° E
+              </p>
+            )}
+            {coordsStatus === 'not_found' && (
+              <p style={{ fontSize:'var(--text-xs)', color:'#b45309', marginTop:'var(--space-1)' }}>
+                ℹ Place not recognized automatically. Please enter approximate Latitude &amp; Longitude below if known.
+              </p>
+            )}
           </div>
           <div className="input-group">
             <label className="input-label" htmlFor="latitude">Latitude</label>
             <input id="latitude" type="number" step="any" className="input"
               value={form.latitude} onChange={(e) => set('latitude', e.target.value)}
               placeholder="e.g. 13.6288" />
-            <p className="input-hint">Auto-detected from birth place or enter manually (optional)</p>
+            <p className="input-hint">Auto-detected from place or entered manually</p>
           </div>
           <div className="input-group">
             <label className="input-label" htmlFor="longitude">Longitude</label>
             <input id="longitude" type="number" step="any" className="input"
               value={form.longitude} onChange={(e) => set('longitude', e.target.value)}
               placeholder="e.g. 79.4192" />
+            <p className="input-hint">Auto-detected from place or entered manually</p>
           </div>
         </div>
 

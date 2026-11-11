@@ -2,6 +2,7 @@ import api from './axios.instance';
 
 export const profileApi = {
   me: () => api.get('/profile/me'),
+  geocode: (place) => api.get('/profile/geocode', { params: { place } }),
   step1: (data) => api.post('/profile/step/1', data),
   step2: (data) => api.post('/profile/step/2', data),
   step3: (data) => api.post('/profile/step/3', data),
