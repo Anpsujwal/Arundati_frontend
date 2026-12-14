@@ -1,12 +1,11 @@
 import { CheckCircle } from 'lucide-react';
 
 const STEPS = [
-  { num: 1, label: 'Basic Info' },
+  { num: 1, label: 'Basic & Birth' },
   { num: 2, label: 'Lineage' },
-  { num: 3, label: 'Birth' },
-  { num: 4, label: 'Education' },
-  { num: 5, label: 'Family' },
-  { num: 6, label: 'Preferences' },
+  { num: 3, label: 'Education' },
+  { num: 4, label: 'Family' },
+  { num: 5, label: 'Preferences' },
 ];
 
 export default function WizardProgress({ currentStep, onStepClick }) {

@@ -8,7 +8,8 @@ export default function Step4Education({ onNext, onBack }) {
   const [form, setForm] = useState({
     education: '', profession: '', employer: '', city: '',
     annual_income: '', hide_income: false,
-    dietary_habit: 'Strict Vegetarian', height_cm: '',
+    height_cm: '',
+    hobbies: '',
   });
   const [incomes, setIncomes] = useState([]);
   const [errors, setErrors] = useState({});
@@ -27,8 +28,8 @@ export default function Step4Education({ onNext, onBack }) {
           city: p.city || '',
           annual_income: p.annual_income || '',
           hide_income: Boolean(p.hide_income),
-          dietary_habit: p.dietary_habit || 'Strict Vegetarian',
           height_cm: p.height_cm != null ? String(p.height_cm) : '',
+          hobbies: p.hobbies || '',
         }));
       }
     }).catch(() => {});
@@ -53,7 +54,6 @@ export default function Step4Education({ onNext, onBack }) {
       if (isNaN(h) || h < 100 || h > 250) e.height_cm = 'Please enter a valid height in cm (100–250).';
     }
     if (!form.annual_income) e.annual_income = 'Please select annual income.';
-    if (!form.dietary_habit) e.dietary_habit = 'Dietary preference is required.';
 
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -75,6 +75,7 @@ export default function Step4Education({ onNext, onBack }) {
         city: form.city.trim(),
         height_cm: form.height_cm ? parseInt(form.height_cm, 10) : null,
         hide_income: form.hide_income ? 1 : 0,
+        hobbies: form.hobbies ? form.hobbies.trim() : '',
       });
       toast.success('Education & profession saved!');
       onNext();
@@ -85,9 +86,9 @@ export default function Step4Education({ onNext, onBack }) {
 
   return (
     <div>
-      <h2 className="section-title">Step 4 — Education &amp; Profession</h2>
+      <h2 className="section-title">Step 3 — Education, Profession &amp; Hobbies</h2>
       <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-6)' }}>
-        Your professional background helps families understand your lifestyle. Fields marked with <span className="required">*</span> are mandatory.
+        Your professional background and interests help families understand your lifestyle. Fields marked with <span className="required">*</span> are mandatory.
       </p>
       <form onSubmit={handleSubmit}>
         <div className="form-grid">
@@ -126,15 +127,6 @@ export default function Step4Education({ onNext, onBack }) {
             </label>
           </div>
           <div className="input-group">
-            <label className="input-label" htmlFor="dietary_habit">Dietary Preference <span className="required">*</span></label>
-            <select id="dietary_habit" className={`select ${errors.dietary_habit ? 'error' : ''}`} value={form.dietary_habit} onChange={(e) => set('dietary_habit', e.target.value)}>
-              <option>Strict Vegetarian</option>
-              <option>Sattvic</option>
-              <option>Vegan</option>
-            </select>
-            {err('dietary_habit')}
-          </div>
-          <div className="input-group">
             <label className="input-label" htmlFor="city">Current City <span className="required">*</span></label>
             <input id="city" type="text" className={`input ${errors.city ? 'error' : ''}`} value={form.city}
               onChange={(e) => set('city', e.target.value)} placeholder="e.g. Bangalore" />
@@ -145,6 +137,13 @@ export default function Step4Education({ onNext, onBack }) {
             <input id="height_cm" type="number" className={`input ${errors.height_cm ? 'error' : ''}`} value={form.height_cm} min={100} max={250}
               onChange={(e) => set('height_cm', e.target.value)} placeholder="e.g. 172" />
             {err('height_cm')}
+          </div>
+          <div className="input-group col-span-2">
+            <label className="input-label" htmlFor="hobbies">Hobbies &amp; Interests</label>
+            <input id="hobbies" type="text" className="input" value={form.hobbies}
+              onChange={(e) => set('hobbies', e.target.value)}
+              placeholder="e.g. Carnatic music, reading, trekking, classical dance, cooking" />
+            <p className="input-hint">Optional — share your hobbies and personal interests</p>
           </div>
         </div>
 

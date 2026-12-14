@@ -163,7 +163,7 @@ export default function MyProfile() {
             {age && `${age} yrs`} {profile?.city && `· ${profile.city}`}
           </p>
           <p style={{ color:'var(--color-text-light)', fontSize:'var(--text-xs)', marginTop:'var(--space-1)' }}>
-            {user?.email}
+            {user?.email} {profile?.phone && `· 📞 ${profile.phone}`}
           </p>
         </div>
       </div>
@@ -205,7 +205,7 @@ export default function MyProfile() {
             <InfoRow label="Profession"    value={profile?.profession} />
             <InfoRow label="Employer"      value={profile?.employer} />
             <InfoRow label="Income"        value={profile?.hide_income ? 'Hidden' : profile?.annual_income} />
-            <InfoRow label="Dietary Habit" value={profile?.dietary_habit} />
+            <InfoRow label="Hobbies & Interests" value={profile?.hobbies} />
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -23,7 +23,14 @@ import {
 import { profileApi } from '../../api/profile.api';
 import { refApi } from '../../api/auth.api';
 import { useAuth } from '../../contexts/AuthContext';
-import { photoUrl, getErrorMessage } from '../../utils/format.utils';
+import { getErrorMessage } from '../../utils/format.utils';
+import {
+  COUNTRY_GEO_DATA,
+  getTimezonesForCountry,
+  getCoordsForCountryAndTz,
+  searchPlacesWithCoords,
+  lookupPlaceCoords,
+} from '../../utils/geoData';
 import WeddingDivider from '../../components/wedding-theme/WeddingDivider';
 import CommunitySelector from '../../components/ui/CommunitySelector';
 import toast from 'react-hot-toast';
@@ -38,13 +45,16 @@ export default function EditProfile() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirmationText, setDeleteConfirmationText] = useState('');
   const [deleting, setDeleting] = useState(false);
-  const [photoUploading, setPhotoUploading] = useState(false);
+  const [placeSuggestions, setPlaceSuggestions] = useState([]);
+  const [showPlaceDropdown, setShowPlaceDropdown] = useState(false);
+  const [detectingPlace, setDetectingPlace] = useState(false);
+  const placeDebounceRef = useRef(null);
+  const placeContainerRef = useRef(null);
 
   // Reference data
   const [gotras, setGotras] = useState([]);
   const [subsects, setSubsects] = useState([]);
   const [incomes, setIncomes] = useState([]);
-  const [gotraSearch, setGotraSearch] = useState('');
 
   // Form State
   const [formData, setFormData] = useState({
@@ -55,6 +65,7 @@ export default function EditProfile() {
     date_of_birth: '',
     marital_status: 'Never Married',
     profile_managed_by: 'Self',
+    phone: '',
 
     // Step 2 - Lineage
     primary_sect: '',
@@ -73,7 +84,10 @@ export default function EditProfile() {
     // Step 3 - Birth / Astro
     birth_time: '',
     birth_place: '',
+    birth_country: 'India',
     timezone: 'Asia/Kolkata',
+    latitude: '20.5937',
+    longitude: '78.9629',
 
     // Step 4 - Education & Career
     education: '',
@@ -81,9 +95,9 @@ export default function EditProfile() {
     employer: '',
     annual_income: '',
     hide_income: false,
-    dietary_habit: 'Strict Vegetarian',
     height_cm: '',
     city: '',
+    hobbies: '',
 
     // Step 5 - Family
     father_name: '',
@@ -104,17 +118,15 @@ export default function EditProfile() {
     elder_ref_3_address: '',
     elder_ref_3_occupation: '',
 
-    // Step 7 - Preferences
-    pref_primary_sect: '',
+    // Preferences
+    pref_primary_sect: 'No Bar',
     pref_primary_sect_id: null,
-    pref_sub_sect: '',
+    pref_sub_sect: 'No Bar',
     pref_sub_sect_id: null,
     pref_location: '',
     pref_age_diff_min: '',
     pref_age_diff_max: '',
   });
-
-  const [photos, setPhotos] = useState([]);
 
   // Load initial profile data
   useEffect(() => {
@@ -128,9 +140,12 @@ export default function EditProfile() {
           refApi.incomes().catch(() => ({ data: { data: [] } })),
         ]);
 
-        const { profile, astro, family, photos: phList, user: u } = meRes.data.data;
+        const { profile, astro, family, user: u } = meRes.data.data;
 
         if (profile) {
+          const country = astro?.birth_country || 'India';
+          const tz = astro?.timezone || getTimezonesForCountry(country)[0].tz;
+          const fallbackGeo = getCoordsForCountryAndTz(country, tz);
           setFormData({
             first_name: profile.first_name || '',
             surname: profile.surname || '',
@@ -138,6 +153,7 @@ export default function EditProfile() {
             date_of_birth: profile.date_of_birth ? profile.date_of_birth.substring(0, 10) : '',
             marital_status: profile.marital_status || 'Never Married',
             profile_managed_by: u?.profile_managed_by || 'Self',
+            phone: profile.phone || '',
 
             primary_sect: profile.primary_sect || '',
             primary_sect_id: null,
@@ -154,16 +170,19 @@ export default function EditProfile() {
 
             birth_time: astro?.birth_time || '',
             birth_place: astro?.birth_place || '',
-            timezone: astro?.timezone || 'Asia/Kolkata',
+            birth_country: country,
+            timezone: tz,
+            latitude: astro?.latitude != null ? String(astro.latitude) : String(fallbackGeo.latitude),
+            longitude: astro?.longitude != null ? String(astro.longitude) : String(fallbackGeo.longitude),
 
             education: profile.education || '',
             profession: profile.profession || '',
             employer: profile.employer || '',
             annual_income: profile.annual_income || '',
             hide_income: Boolean(profile.hide_income),
-            dietary_habit: profile.dietary_habit || 'Strict Vegetarian',
             height_cm: profile.height_cm != null ? String(profile.height_cm) : '',
             city: profile.city || '',
+            hobbies: profile.hobbies || '',
 
             father_name: family?.father_name || '',
             father_occupation: family?.father_occupation || '',
@@ -183,9 +202,9 @@ export default function EditProfile() {
             elder_ref_3_address: family?.elder_ref_3_address || '',
             elder_ref_3_occupation: family?.elder_ref_3_occupation || '',
 
-            pref_primary_sect: profile.pref_primary_sect || '',
+            pref_primary_sect: profile.pref_primary_sect || 'No Bar',
             pref_primary_sect_id: null,
-            pref_sub_sect: profile.pref_sub_sect || '',
+            pref_sub_sect: profile.pref_sub_sect || 'No Bar',
             pref_sub_sect_id: null,
             pref_location: profile.pref_location || '',
             pref_age_diff_min: profile.pref_age_diff_min != null ? String(profile.pref_age_diff_min) : '',
@@ -193,7 +212,6 @@ export default function EditProfile() {
           });
         }
 
-        setPhotos(phList || []);
         setGotras(gotrasRes.data?.data || []);
         setSubsects(subRes.data?.data || []);
         setIncomes(incRes.data?.data || []);
@@ -211,6 +229,81 @@ export default function EditProfile() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleCountryChange = (newCountry) => {
+    const tzs = getTimezonesForCountry(newCountry);
+    const firstTz = tzs[0];
+    setFormData((prev) => ({
+      ...prev,
+      birth_country: newCountry,
+      timezone: firstTz.tz,
+      latitude: String(firstTz.lat),
+      longitude: String(firstTz.lng),
+    }));
+  };
+
+  const handleTimezoneChange = (newTz) => {
+    const coords = getCoordsForCountryAndTz(formData.birth_country, newTz);
+    setFormData((prev) => ({
+      ...prev,
+      timezone: newTz,
+      latitude: String(coords.latitude),
+      longitude: String(coords.longitude),
+    }));
+  };
+
+  useEffect(() => {
+    const onOutside = (e) => {
+      if (placeContainerRef.current && !placeContainerRef.current.contains(e.target)) {
+        setShowPlaceDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
+
+  const handlePlaceInput = (val) => {
+    handleChange('birth_place', val);
+    clearTimeout(placeDebounceRef.current);
+    if (!val || val.trim().length < 2) {
+      setPlaceSuggestions([]);
+      setShowPlaceDropdown(false);
+      return;
+    }
+    placeDebounceRef.current = setTimeout(async () => {
+      const results = await searchPlacesWithCoords(val, formData.birth_country);
+      setPlaceSuggestions(results);
+      setShowPlaceDropdown(results.length > 0);
+    }, 350);
+  };
+
+  const handleSelectPlace = (item) => {
+    setFormData((prev) => ({
+      ...prev,
+      birth_place: item.label,
+      latitude: String(item.latitude),
+      longitude: String(item.longitude),
+    }));
+    setPlaceSuggestions([]);
+    setShowPlaceDropdown(false);
+  };
+
+  const handlePlaceBlur = async () => {
+    if (!formData.birth_place || formData.birth_place.trim().length < 2) return;
+    setDetectingPlace(true);
+    try {
+      const coords = await lookupPlaceCoords(formData.birth_place, formData.birth_country);
+      if (coords) {
+        setFormData((prev) => ({
+          ...prev,
+          latitude: String(coords.latitude),
+          longitude: String(coords.longitude),
+        }));
+      }
+    } finally {
+      setDetectingPlace(false);
+    }
+  };
+
   const handleSave = async (e) => {
     if (e) e.preventDefault();
     setSaving(true);
@@ -222,40 +315,6 @@ export default function EditProfile() {
       toast.error(getErrorMessage(err));
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handlePhotoUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (photos.length >= 5) {
-      toast.error('You can upload a maximum of 5 photos.');
-      return;
-    }
-
-    setPhotoUploading(true);
-    try {
-      await profileApi.uploadPhoto(file);
-      toast.success('Photo uploaded successfully!');
-      const meRes = await profileApi.me();
-      setPhotos(meRes.data.data.photos || []);
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setPhotoUploading(false);
-      e.target.value = '';
-    }
-  };
-
-  const handleDeletePhoto = async (photoId) => {
-    if (!window.confirm('Are you sure you want to delete this photo?')) return;
-    try {
-      await profileApi.deletePhoto(photoId);
-      toast.success('Photo deleted.');
-      setPhotos((prev) => prev.filter((p) => p.photo_id !== photoId));
-    } catch (err) {
-      toast.error(getErrorMessage(err));
     }
   };
 
@@ -276,10 +335,6 @@ export default function EditProfile() {
       setDeleting(false);
     }
   };
-
-  const filteredGotras = gotraSearch
-    ? gotras.filter((g) => g.toLowerCase().includes(gotraSearch.toLowerCase()))
-    : gotras;
 
   if (loading) {
     return (
@@ -414,7 +469,7 @@ export default function EditProfile() {
                   </div>
 
                   <div className="input-group">
-                    <label className="input-label">Surname / Family Name <span className="required">*</span></label>
+                    <label className="input-label">Surname <span className="required">*</span></label>
                     <input
                       type="text"
                       className="input"
@@ -422,6 +477,18 @@ export default function EditProfile() {
                       onChange={(e) => handleChange('surname', e.target.value)}
                       required
                     />
+                  </div>
+
+                  <div className="input-group">
+                    <label className="input-label">Phone Number <span className="required">*</span></label>
+                    <input
+                      type="tel"
+                      className="input"
+                      placeholder="e.g. +91 9876543210"
+                      value={formData.phone}
+                      onChange={(e) => handleChange('phone', e.target.value)}
+                    />
+                    <span className="input-hint">Shared only after mutual interest acceptance</span>
                   </div>
 
                   <div className="input-group">
@@ -523,39 +590,17 @@ export default function EditProfile() {
 
                   <div className="input-group">
                     <label className="input-label">Gotra <span className="required">*</span></label>
-                    <input
-                      type="text"
-                      className="input"
-                      placeholder="Search or enter Gotra…"
+                    <select
+                      className="select"
                       value={formData.gotra}
-                      onChange={(e) => {
-                        handleChange('gotra', e.target.value);
-                        setGotraSearch(e.target.value);
-                      }}
+                      onChange={(e) => handleChange('gotra', e.target.value)}
                       required
-                    />
-                    {gotraSearch && filteredGotras.length > 0 && formData.gotra !== gotraSearch && (
-                      <div style={{
-                        maxHeight: '120px', overflowY: 'auto',
-                        background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-                        borderRadius: 'var(--radius-sm)', padding: 'var(--space-1)', marginTop: '2px',
-                      }}>
-                        {filteredGotras.slice(0, 8).map((g) => (
-                          <div
-                            key={g}
-                            onClick={() => {
-                              handleChange('gotra', g);
-                              setGotraSearch('');
-                            }}
-                            style={{ padding: '4px 8px', fontSize: 'var(--text-xs)', cursor: 'pointer', borderRadius: 'var(--radius-sm)' }}
-                            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-surface-2)')}
-                            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                          >
-                            {g}
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                    >
+                      <option value="">Select Gotra</option>
+                      {gotras.map((g) => (
+                        <option key={g} value={g}>{g}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div className="input-group">
@@ -619,7 +664,7 @@ export default function EditProfile() {
                   </div>
 
                   <div className="input-group">
-                    <label className="input-label">Maternal Inti Peru / Family Name</label>
+                    <label className="input-label">Maternal Surname</label>
                     <input
                       type="text"
                       className="input"
@@ -682,26 +727,101 @@ export default function EditProfile() {
                   </div>
 
                   <div className="input-group">
-                    <label className="input-label">Place of Birth (City / Town)</label>
-                    <input
-                      type="text"
-                      className="input"
-                      placeholder="e.g. Hyderabad, Chennai, Bengaluru, Varanasi"
-                      value={formData.birth_place}
-                      onChange={(e) => handleChange('birth_place', e.target.value)}
-                    />
-                    <span className="input-hint">Coordinates are auto-resolved for astrological precision.</span>
+                    <label className="input-label">Birth Country</label>
+                    <select
+                      className="select"
+                      value={formData.birth_country}
+                      onChange={(e) => handleCountryChange(e.target.value)}
+                    >
+                      {COUNTRY_GEO_DATA.map((c) => (
+                        <option key={c.country} value={c.country}>{c.country}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div className="input-group">
                     <label className="input-label">Timezone</label>
+                    <select
+                      className="select"
+                      value={formData.timezone}
+                      onChange={(e) => handleTimezoneChange(e.target.value)}
+                    >
+                      {getTimezonesForCountry(formData.birth_country).map((t) => (
+                        <option key={t.tz} value={t.tz}>{t.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div ref={placeContainerRef} className="input-group col-span-2" style={{ position: 'relative' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                      <label className="input-label">Place of Birth (City / Town)</label>
+                      {detectingPlace && (
+                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-primary)' }}>
+                          Prefilling coordinates…
+                        </span>
+                      )}
+                    </div>
                     <input
                       type="text"
                       className="input"
-                      value={formData.timezone}
-                      onChange={(e) => handleChange('timezone', e.target.value)}
+                      placeholder="Type and select city/town, e.g. Hyderabad, Chennai, Bengaluru"
+                      value={formData.birth_place}
+                      onChange={(e) => handlePlaceInput(e.target.value)}
+                      onFocus={() => { if (placeSuggestions.length > 0) setShowPlaceDropdown(true); }}
+                      onBlur={handlePlaceBlur}
+                      autoComplete="off"
                     />
-                    <span className="input-hint">Default: Asia/Kolkata (IST)</span>
+                    {showPlaceDropdown && placeSuggestions.length > 0 && (
+                      <div style={{
+                        position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0,
+                        background: 'var(--color-surface)', border: '1px solid var(--color-border-strong)',
+                        borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)',
+                        zIndex: 50, maxHeight: '200px', overflowY: 'auto',
+                      }}>
+                        {placeSuggestions.map((item, idx) => (
+                          <div
+                            key={idx}
+                            onMouseDown={(e) => { e.preventDefault(); handleSelectPlace(item); }}
+                            style={{
+                              padding: 'var(--space-2) var(--space-4)',
+                              cursor: 'pointer', fontSize: 'var(--text-sm)',
+                              borderBottom: '1px solid var(--color-border)',
+                              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-primary-faint)'}
+                            onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                          >
+                            <span>{item.label}</span>
+                            <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                              {item.latitude}, {item.longitude}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <span className="input-hint">Coordinates are prefilled automatically from the selected place.</span>
+                  </div>
+
+                  <div className="input-group">
+                    <label className="input-label">Latitude (Prefilled)</label>
+                    <input
+                      type="text"
+                      className="input"
+                      value={formData.latitude}
+                      readOnly
+                      style={{ background: 'var(--color-surface-2)', color: 'var(--color-text-muted)' }}
+                    />
+                  </div>
+
+                  <div className="input-group">
+                    <label className="input-label">Longitude (Prefilled)</label>
+                    <input
+                      type="text"
+                      className="input"
+                      value={formData.longitude}
+                      readOnly
+                      style={{ background: 'var(--color-surface-2)', color: 'var(--color-text-muted)' }}
+                    />
                   </div>
                 </div>
               </div>
@@ -801,17 +921,15 @@ export default function EditProfile() {
                     />
                   </div>
 
-                  <div className="input-group">
-                    <label className="input-label">Dietary Habit</label>
-                    <select
-                      className="select"
-                      value={formData.dietary_habit}
-                      onChange={(e) => handleChange('dietary_habit', e.target.value)}
-                    >
-                      <option value="Strict Vegetarian">Strict Vegetarian</option>
-                      <option value="Sattvic">Sattvic (No onion/garlic)</option>
-                      <option value="Vegan">Vegan</option>
-                    </select>
+                  <div className="input-group col-span-2">
+                    <label className="input-label">Hobbies &amp; Interests</label>
+                    <input
+                      type="text"
+                      className="input"
+                      placeholder="e.g. Carnatic music, reading, trekking, classical dance"
+                      value={formData.hobbies}
+                      onChange={(e) => handleChange('hobbies', e.target.value)}
+                    />
                   </div>
                 </div>
               </div>
@@ -1039,11 +1157,12 @@ export default function EditProfile() {
                       primarySectId={formData.pref_primary_sect_id}
                       subSectId={formData.pref_sub_sect_id}
                       required={false}
+                      allowNoBar={true}
                       onChangePrimary={(id, name) => setFormData((f) => ({
                         ...f,
                         pref_primary_sect: name,
                         pref_primary_sect_id: id,
-                        pref_sub_sect: '',
+                        pref_sub_sect: 'No Bar',
                         pref_sub_sect_id: null,
                       }))}
                       onChangeSubSect={(id, name) => setFormData((f) => ({

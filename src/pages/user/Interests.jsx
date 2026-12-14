@@ -31,6 +31,11 @@ function InterestCard({ item, type, onRespond }) {
           <span style={{ fontSize:'var(--text-xs)', color:'var(--color-text-light)', marginLeft:'var(--space-3)' }}>
             {formatDate(item.created_at)}
           </span>
+          {item.status === 'Accepted' && item.phone && (
+            <span style={{ fontSize:'var(--text-xs)', color:'var(--color-success)', fontWeight:700, marginLeft:'var(--space-3)' }}>
+              📞 {item.phone}
+            </span>
+          )}
         </div>
       </div>
       {type === 'received' && item.status === 'Pending' && (

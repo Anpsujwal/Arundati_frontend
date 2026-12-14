@@ -7,7 +7,6 @@ import { getErrorMessage } from '../../../utils/format.utils';
 import WizardProgress from '../../../components/wizard/WizardProgress';
 import Step1Basic from './Step1_Basic';
 import Step2Lineage from './Step2_Lineage';
-import Step3Birth from './Step3_Birth';
 import Step4Education from './Step4_Education';
 import Step5Family from './Step5_Family';
 import Step7Preferences from './Step7_Preferences';
@@ -52,7 +51,7 @@ export default function Register() {
     setCurrentStep(2);
   };
 
-  const goNext = () => setCurrentStep((s) => Math.min(s + 1, 6));
+  const goNext = () => setCurrentStep((s) => Math.min(s + 1, 5));
   const goBack = () => setCurrentStep((s) => Math.max(s - 1, 1));
 
   const handleComplete = () => {
@@ -94,7 +93,7 @@ export default function Register() {
             </div>
           </div>
           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontStyle: 'italic' }}>
-            Step {currentStep} of 6
+            Step {currentStep} of 5
           </div>
         </div>
       </div>
@@ -110,10 +109,9 @@ export default function Register() {
         }}>
           {currentStep === 1 && <Step1Basic onComplete={handleStep1Complete} alreadyRegistered={registered} />}
           {currentStep === 2 && <Step2Lineage onNext={goNext} onBack={goBack} />}
-          {currentStep === 3 && <Step3Birth onNext={goNext} onBack={goBack} />}
-          {currentStep === 4 && <Step4Education onNext={goNext} onBack={goBack} />}
-          {currentStep === 5 && <Step5Family onNext={goNext} onBack={goBack} />}
-          {currentStep === 6 && <Step7Preferences onComplete={handleComplete} onBack={goBack} onGoToStep={(s) => setCurrentStep(s)} />}
+          {currentStep === 3 && <Step4Education onNext={goNext} onBack={goBack} />}
+          {currentStep === 4 && <Step5Family onNext={goNext} onBack={goBack} />}
+          {currentStep === 5 && <Step7Preferences onComplete={handleComplete} onBack={goBack} onGoToStep={(s) => setCurrentStep(s)} />}
         </div>
       </div>
     </div>

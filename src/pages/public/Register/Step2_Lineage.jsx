@@ -20,7 +20,6 @@ export default function Step2Lineage({ onNext, onBack }) {
     maternal_inti_peru: '', veda: '', shakha: '', native_place: '',
   });
   const [gotras, setGotras] = useState([]);
-  const [gotraSearch, setGotraSearch] = useState('');
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
@@ -50,10 +49,6 @@ export default function Step2Lineage({ onNext, onBack }) {
     setForm((f) => ({ ...f, [k]: v }));
     if (errors[k]) setErrors((e) => ({ ...e, [k]: null }));
   };
-
-  const filteredGotras = gotraSearch
-    ? gotras.filter((g) => g.toLowerCase().includes(gotraSearch.toLowerCase()))
-    : gotras;
 
   const validate = () => {
     const e = {};
@@ -153,43 +148,20 @@ export default function Step2Lineage({ onNext, onBack }) {
             />
           </div>
 
-          {/* Gotra — searchable dropdown */}
+          {/* Gotra — standard dropdown */}
           <div className="input-group">
-            <label className="input-label" htmlFor="gotra-search">Gotra <span className="required">*</span></label>
-            <input
-              id="gotra-search" type="text" className="input"
-              placeholder="Search Gotra…"
-              value={gotraSearch || form.gotra}
-              onChange={(e) => { setGotraSearch(e.target.value); set('gotra', ''); }}
-              onFocus={() => setGotraSearch(form.gotra)}
-            />
-            {gotraSearch && filteredGotras.length > 0 && (
-              <div style={{
-                border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)',
-                background: 'var(--color-surface)', maxHeight: '180px', overflowY: 'auto',
-                boxShadow: 'var(--shadow-md)', zIndex: 10, position: 'relative',
-              }}>
-                {filteredGotras.slice(0, 15).map((g) => (
-                  <div key={g} onClick={() => { set('gotra', g); setGotraSearch(''); }}
-                    style={{
-                      padding: 'var(--space-2) var(--space-4)',
-                      cursor: 'pointer', fontSize: 'var(--text-sm)',
-                      transition: 'background var(--transition-fast)',
-                    }}
-                    onMouseEnter={(e) => e.target.style.background = 'var(--color-primary-faint)'}
-                    onMouseLeave={(e) => e.target.style.background = 'transparent'}
-                  >{g}</div>
-                ))}
-              </div>
-            )}
-            {form.gotra && !gotraSearch && (
-              <div style={{ display:'flex', alignItems:'center', gap:'var(--space-2)', marginTop:'var(--space-1)' }}>
-                <span className="badge badge-gold">{form.gotra}</span>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { set('gotra',''); setGotraSearch(''); }}>
-                  Change
-                </button>
-              </div>
-            )}
+            <label className="input-label" htmlFor="gotra">Gotra <span className="required">*</span></label>
+            <select
+              id="gotra"
+              className={`select ${errors.gotra ? 'error' : ''}`}
+              value={form.gotra}
+              onChange={(e) => set('gotra', e.target.value)}
+            >
+              <option value="">Select Gotra</option>
+              {gotras.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
             {errors.gotra && <p className="input-error-msg">{errors.gotra}</p>}
           </div>
 
@@ -208,7 +180,7 @@ export default function Step2Lineage({ onNext, onBack }) {
               onChange={(e) => set('maternal_gotra', e.target.value)} placeholder="Mother's Gotra" />
           </div>
           <div className="input-group">
-            <label className="input-label" htmlFor="maternal_inti_peru">Maternal Inti Peru</label>
+            <label className="input-label" htmlFor="maternal_inti_peru">Maternal Surname</label>
             <input id="maternal_inti_peru" type="text" className="input" value={form.maternal_inti_peru}
               onChange={(e) => set('maternal_inti_peru', e.target.value)} placeholder="Mother's maiden surname" />
           </div>
@@ -240,7 +212,7 @@ export default function Step2Lineage({ onNext, onBack }) {
           <button type="button" className="btn btn-ghost btn-lg" onClick={onBack}>← Back</button>
           <button id="step2-next" type="submit" className="btn btn-primary btn-lg" disabled={loading}>
             {loading ? <span className="spinner spinner-sm" style={{ borderTopColor:'white' }} /> : null}
-            {loading ? 'Saving…' : 'Continue to Birth Info →'}
+            {loading ? 'Saving…' : 'Continue to Education →'}
           </button>
         </div>
       </form>

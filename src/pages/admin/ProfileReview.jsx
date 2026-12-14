@@ -136,7 +136,7 @@ export default function ProfileReview() {
         </button>
       </div>
 
-      {data.registration_step < 6 && (
+      {data.registration_step < 5 && (
         <div style={{
           background: '#fffbeb',
           border: '1px solid #f59e0b',
@@ -150,9 +150,9 @@ export default function ProfileReview() {
         }}>
           <span style={{ fontSize: '1.4rem' }}>⏳</span>
           <div>
-            <strong style={{ fontSize: 'var(--text-sm)' }}>Registration Application Incomplete (Step {data.registration_step || 1} of 6)</strong>
+            <strong style={{ fontSize: 'var(--text-sm)' }}>Registration Application Incomplete (Step {data.registration_step || 1} of 5)</strong>
             <p style={{ margin: 'var(--space-1) 0 0', fontSize: 'var(--text-xs)', color: '#92400e', lineHeight: 1.4 }}>
-              This applicant has only completed Step {data.registration_step || 1} of 6 and has not submitted their final application yet. All 6 steps must be filled by the applicant before approval.
+              This applicant has only completed Step {data.registration_step || 1} of 5 and has not submitted their final application yet. All 5 steps must be filled by the applicant before approval.
             </p>
           </div>
         </div>
@@ -262,17 +262,18 @@ export default function ProfileReview() {
           <Section title="Personal Information">
             <InfoRow label="Full Name" value={`${data.first_name} ${data.surname}`} />
             <InfoRow label="Gender" value={data.gender} />
+            <InfoRow label="Phone" value={data.phone} />
             <InfoRow label="Age" value={age ? `${age} years` : null} />
             <InfoRow label="Date of Birth" value={formatDate(data.date_of_birth)} />
             <InfoRow label="Marital Status" value={data.marital_status} />
             <InfoRow label="Height" value={formatHeight(data.height_cm)} />
             <InfoRow label="City" value={data.city} />
-            <InfoRow label="Dietary Habit" value={data.dietary_habit} />
           </Section>
 
-          <Section title="Birth &amp; Horoscope Details (Step 3)">
+          <Section title="Birth &amp; Horoscope Details">
             <InfoRow label="Date of Birth" value={formatDate(data.date_of_birth)} />
             <InfoRow label="Time of Birth" value={data.astro?.birth_time || '(Not provided)'} />
+            <InfoRow label="Birth Country" value={data.astro?.birth_country || 'India'} />
             <InfoRow label="Birth Place" value={data.astro?.birth_place || '(Not provided)'} />
             <InfoRow label="Coordinates" value={
               data.astro?.latitude != null && data.astro?.longitude != null
@@ -287,6 +288,7 @@ export default function ProfileReview() {
             <InfoRow label="Profession" value={data.profession} />
             <InfoRow label="Employer" value={data.employer} />
             <InfoRow label="Annual Income" value={data.annual_income} />
+            <InfoRow label="Hobbies & Interests" value={data.hobbies} />
           </Section>
         </div>
 
@@ -306,7 +308,7 @@ export default function ProfileReview() {
             <InfoRow label="Father" value={data.family?.father_name} />
             <InfoRow label="Father's Occupation" value={data.family?.father_occupation} />
             <InfoRow label="Mother" value={data.family?.mother_name} />
-            <InfoRow label="Mother's Inti Peru" value={data.family?.mother_maiden_inti_peru} />
+            <InfoRow label="Mother's Maiden Surname" value={data.family?.mother_maiden_inti_peru} />
             <InfoRow label="Siblings" value={data.family?.sibling_count} />
             {/* Elder Reference 1 */}
             <InfoRow label="Elder Ref 1 — Name" value={data.family?.elder_ref_1_name} />

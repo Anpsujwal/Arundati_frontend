@@ -116,7 +116,6 @@ export default function CandidateProfile() {
               {data.gotra    && <span className="badge badge-gold">Gotra: {data.gotra}</span>}
               {data.primary_sect && <span className="badge badge-primary">{data.primary_sect}</span>}
               {data.sub_sect && <span className="badge badge-gold">{data.sub_sect}</span>}
-              {data.dietary_habit && <span className="badge" style={{ background:'var(--color-success-bg)', color:'var(--color-success)' }}>🌿 {data.dietary_habit}</span>}
             </div>
 
             {/* Action buttons */}
@@ -157,7 +156,7 @@ export default function CandidateProfile() {
             <InfoRow label="Gotra"             value={data.gotra} />
             <InfoRow label="Pravara"           value={data.pravara} />
             <InfoRow label="Maternal Gotra"    value={data.maternal_gotra} />
-            <InfoRow label="Maternal Inti Peru" value={data.maternal_inti_peru} />
+            <InfoRow label="Maternal Surname"  value={data.maternal_inti_peru} />
             <InfoRow label="Veda"              value={data.veda} />
             <InfoRow label="Sect / Shakha"     value={data.shakha} />
             <InfoRow label="Native Place"      value={data.native_place} />
@@ -168,6 +167,7 @@ export default function CandidateProfile() {
             <InfoRow label="Profession"  value={data.profession} />
             <InfoRow label="Employer"    value={data.employer} />
             <InfoRow label="Annual Income" value={data.annual_income || 'Not disclosed'} />
+            <InfoRow label="Hobbies & Interests" value={data.hobbies} />
           </Section>
         </div>
 
@@ -181,9 +181,19 @@ export default function CandidateProfile() {
             <InfoRow label="Elder Reference 1"   value={data.family?.elder_ref_1_name} />
             <InfoRow label="Elder Reference 2"   value={data.family?.elder_ref_2_name} />
             <InfoRow label="Elder Reference 3"   value={data.family?.elder_ref_3_name} />
-            <div style={{ marginTop:'var(--space-3)', display:'flex', alignItems:'center', gap:'var(--space-2)', color:'var(--color-text-light)', fontSize:'var(--text-xs)' }}>
-              <Lock size={12} /> Contact details shared after mutual interest acceptance
-            </div>
+            {data.is_mutual_interest && data.phone ? (
+              <div style={{
+                marginTop:'var(--space-4)', padding:'var(--space-3) var(--space-4)',
+                background:'var(--color-success-bg)', border:'1px solid rgba(45,106,63,0.3)',
+                borderRadius:'var(--radius-md)', fontSize:'var(--text-sm)', color:'var(--color-success)', fontWeight:600,
+              }}>
+                📞 Contact Phone: {data.phone}
+              </div>
+            ) : (
+              <div style={{ marginTop:'var(--space-3)', display:'flex', alignItems:'center', gap:'var(--space-2)', color:'var(--color-text-light)', fontSize:'var(--text-xs)' }}>
+                <Lock size={12} /> Phone number shared after mutual interest acceptance
+              </div>
+            )}
           </Section>
         </div>
       </div>

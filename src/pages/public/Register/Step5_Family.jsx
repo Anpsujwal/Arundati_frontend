@@ -137,7 +137,7 @@ export default function Step5Family({ onNext, onBack }) {
 
   return (
     <div>
-      <h2 className="section-title">Step 5 — Family &amp; Elder References</h2>
+      <h2 className="section-title">Step 4 — Family &amp; Elder References</h2>
       <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-4)' }}>
         Family information and elder references are an important part of Brahmin matchmaking traditions. Fields marked with <span className="required">*</span> are mandatory.
       </p>
@@ -170,7 +170,7 @@ export default function Step5Family({ onNext, onBack }) {
             {err('mother_name')}
           </div>
           <div className="input-group">
-            <label className="input-label" htmlFor="mother_maiden_inti_peru">Mother's Maiden Inti Peru</label>
+            <label className="input-label" htmlFor="mother_maiden_inti_peru">Mother's Maiden Surname</label>
             <input id="mother_maiden_inti_peru" type="text" className="input" value={form.mother_maiden_inti_peru}
               onChange={(e) => set('mother_maiden_inti_peru', e.target.value)} placeholder="Mother's maiden surname" />
           </div>

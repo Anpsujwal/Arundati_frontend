@@ -46,13 +46,13 @@ export default function PendingVerification() {
                   <div style={{ fontFamily:'var(--font-heading)', fontSize:'var(--text-lg)', fontWeight:600 }}>
                     {p.first_name ? `${p.first_name} ${p.surname}` : '(Incomplete profile)'}
                   </div>
-                  {p.registration_step >= 6 ? (
+                  {p.registration_step >= 5 ? (
                     <span style={{ fontSize:'11px', fontWeight:700, padding:'2px 8px', borderRadius:'var(--radius-full)', background:'rgba(45,106,63,0.12)', color:'var(--color-leaf)' }}>
                       ✓ Application Submitted
                     </span>
                   ) : (
                     <span style={{ fontSize:'11px', fontWeight:700, padding:'2px 8px', borderRadius:'var(--radius-full)', background:'rgba(217,119,6,0.12)', color:'#b45309' }}>
-                      ⏳ In Progress (Step {p.registration_step || 1}/6)
+                      ⏳ In Progress (Step {p.registration_step || 1}/5)
                     </span>
                   )}
                 </div>
@@ -61,7 +61,7 @@ export default function PendingVerification() {
                 </div>
                 <div style={{ fontSize:'var(--text-xs)', color:'var(--color-text-light)', marginTop:'var(--space-1)' }}>
                   Created: {formatDate(p.created_at)}
-                  {' · '} Progress: {Math.min(p.registration_step || 1, 6)}/6 Steps
+                  {' · '} Progress: {Math.min(p.registration_step || 1, 5)}/5 Steps
                   {p.has_gov_id && <span style={{ marginLeft:'var(--space-2)', color:'var(--color-success)', fontWeight:600 }}>✓ Gov ID uploaded</span>}
                 </div>
               </div>

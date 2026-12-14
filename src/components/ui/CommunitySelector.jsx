@@ -34,6 +34,7 @@ export default function CommunitySelector({
   customMode = false,
   onCustomChange,
   customValue = '',
+  allowNoBar = false,
 }) {
   // ── Data State ────────────────────────────────────────────────────────────
   const [sects, setSects] = useState([]);
@@ -116,20 +117,25 @@ export default function CommunitySelector({
   // ── Handlers ──────────────────────────────────────────────────────────────
 
   const handlePrimarySelect = useCallback((sect) => {
-    if (sect.name === 'Other / Not Listed') {
+    if (sect.name === 'No Bar') {
+      onChangePrimary && onChangePrimary(null, 'No Bar', 'no-bar');
+      onChangeSubSect && onChangeSubSect(null, 'No Bar', 'no-bar');
+    } else if (sect.name === 'Other / Not Listed') {
       onChangePrimary && onChangePrimary(null, 'Other / Not Listed', 'other-not-listed');
       onChangeSubSect && onChangeSubSect(null, '', '');
     } else {
       onChangePrimary && onChangePrimary(sect.id, sect.name, sect.slug);
-      onChangeSubSect && onChangeSubSect(null, '', '');
+      onChangeSubSect && onChangeSubSect(null, allowNoBar ? 'No Bar' : '', allowNoBar ? 'no-bar' : '');
     }
     setPrimaryOpen(false);
     setPrimaryFilter('');
     setSubFilter('');
-  }, [onChangePrimary, onChangeSubSect]);
+  }, [onChangePrimary, onChangeSubSect, allowNoBar]);
 
   const handleSubSectSelect = useCallback((sub) => {
-    if (sub.name === 'Other / Not Listed') {
+    if (sub.name === 'No Bar') {
+      onChangeSubSect && onChangeSubSect(null, 'No Bar', 'no-bar');
+    } else if (sub.name === 'Other / Not Listed') {
       onChangeSubSect && onChangeSubSect(null, 'Other / Not Listed', 'other-not-listed');
     } else {
       onChangeSubSect && onChangeSubSect(sub.id, sub.name, sub.slug);
@@ -172,7 +178,8 @@ export default function CommunitySelector({
 
   const isOtherPrimary = primarySect === 'Other / Not Listed';
   const isOtherSubSect = subSect === 'Other / Not Listed';
-  const showSubField = !!primarySectId && !isOtherPrimary;
+  const isNoBarPrimary = primarySect === 'No Bar';
+  const showSubField = !!primarySectId && !isOtherPrimary && !isNoBarPrimary;
   const showPreview = (primarySect && primarySect !== '') || (subSect && subSect !== '');
 
   // ── Styles ────────────────────────────────────────────────────────────────
@@ -224,121 +231,6 @@ export default function CommunitySelector({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
 
-      {/* ── Unified Search ─────────────────────────────────────────────────── */}
-      <div ref={searchRef} style={{ position: 'relative' }}>
-        <label
-          style={{
-            display: 'block',
-            fontSize: 'var(--text-xs)',
-            fontWeight: 600,
-            color: 'var(--color-text-muted)',
-            marginBottom: 'var(--space-1)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-          }}
-        >
-          🔍 Quick Search (optional)
-        </label>
-        <div style={{ position: 'relative' }}>
-          <Search
-            size={15}
-            style={{
-              position: 'absolute', left: '12px', top: '50%',
-              transform: 'translateY(-50%)', color: 'var(--color-text-muted)',
-              pointerEvents: 'none',
-            }}
-          />
-          <input
-            type="text"
-            value={unifiedSearch}
-            placeholder="Search your Primary Sect or Sub-Sect…  e.g. Havyaka, Velanadu, Vadakalai"
-            disabled={disabled}
-            onChange={(e) => {
-              setUnifiedSearch(e.target.value);
-              setShowSearch(true);
-            }}
-            onFocus={() => setShowSearch(true)}
-            style={{
-              ...inputStyle,
-              paddingLeft: '36px',
-              paddingRight: unifiedSearch ? '36px' : 'var(--space-4)',
-            }}
-          />
-          {unifiedSearch && (
-            <button
-              type="button"
-              onClick={() => { setUnifiedSearch(''); setSearchResults([]); }}
-              style={{
-                position: 'absolute', right: '10px', top: '50%',
-                transform: 'translateY(-50%)', border: 'none',
-                background: 'none', cursor: 'pointer', color: 'var(--color-text-muted)',
-                padding: '2px', display: 'flex', alignItems: 'center',
-              }}
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
-
-        {/* Search Results Dropdown */}
-        {showSearch && unifiedSearch.trim() && (
-          <div style={dropdownStyle}>
-            {searchLoading ? (
-              <div style={{ padding: 'var(--space-4)', color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', textAlign: 'center' }}>
-                Searching…
-              </div>
-            ) : searchResults.length === 0 ? (
-              <div style={{ padding: 'var(--space-4)', color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', textAlign: 'center' }}>
-                No results found for "{unifiedSearch}"
-              </div>
-            ) : (
-              searchResults.map((r) => (
-                <div
-                  key={`${r.categoryLevel}-${r.id}`}
-                  style={dropdownItemStyle(false)}
-                  onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-primary-faint)'}
-                  onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    handleSearchResultSelect(r);
-                  }}
-                >
-                  <div>
-                    <span style={{ fontWeight: 600, color: r.categoryLevel === 1 ? 'var(--color-primary)' : 'var(--color-text)' }}>
-                      {r.name}
-                    </span>
-                    {r.categoryLevel === 2 && (
-                      <span style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-xs)', marginLeft: 'var(--space-2)' }}>
-                        under <strong>{r.primarySectName}</strong>
-                      </span>
-                    )}
-                  </div>
-                  <span style={{
-                    fontSize: 'var(--text-xs)', padding: '1px 6px',
-                    borderRadius: 'var(--radius-full)',
-                    background: r.categoryLevel === 1 ? 'rgba(123,29,58,0.1)' : 'rgba(196,147,42,0.1)',
-                    color: r.categoryLevel === 1 ? 'var(--color-primary)' : 'var(--color-gold-deep)',
-                    fontWeight: 600, whiteSpace: 'nowrap',
-                  }}>
-                    {r.categoryLevel === 1 ? 'Primary Sect' : 'Sub-Sect'}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* ── OR divider ────────────────────────────────────────────────────── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
-        color: 'var(--color-text-light)', fontSize: 'var(--text-xs)',
-      }}>
-        <div style={{ flex: 1, height: '1px', background: 'var(--color-border)' }} />
-        <span>or select manually below</span>
-        <div style={{ flex: 1, height: '1px', background: 'var(--color-border)' }} />
-      </div>
-
       {/* ── Field 1: Primary Sect ─────────────────────────────────────────── */}
       <div ref={primaryRef} style={{ position: 'relative' }}>
         <label
@@ -389,6 +281,22 @@ export default function CommunitySelector({
                 }}
               />
             </div>
+            {allowNoBar && (
+              <div
+                role="option"
+                style={{
+                  ...dropdownItemStyle(isNoBarPrimary),
+                  fontWeight: 600,
+                  color: isNoBarPrimary ? 'var(--color-primary)' : 'var(--color-leaf)',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-primary-faint)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = isNoBarPrimary ? 'var(--color-primary-faint)' : 'transparent'; }}
+                onMouseDown={(e) => { e.preventDefault(); handlePrimarySelect({ id: null, name: 'No Bar', slug: 'no-bar' }); }}
+              >
+                <span>No Bar (Any Sect)</span>
+                {isNoBarPrimary && <Check size={14} color="var(--color-primary)" />}
+              </div>
+            )}
             {filteredSects.map((s) => (
               <div
                 key={s.id}
@@ -497,6 +405,22 @@ export default function CommunitySelector({
                   }}
                 />
               </div>
+              {allowNoBar && (
+                <div
+                  role="option"
+                  style={{
+                    ...dropdownItemStyle(subSect === 'No Bar'),
+                    fontWeight: 600,
+                    color: subSect === 'No Bar' ? 'var(--color-primary)' : 'var(--color-leaf)',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-primary-faint)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = subSect === 'No Bar' ? 'var(--color-primary-faint)' : 'transparent'; }}
+                  onMouseDown={(e) => { e.preventDefault(); handleSubSectSelect({ id: null, name: 'No Bar', slug: 'no-bar' }); }}
+                >
+                  <span>No Bar (Any Sub-Sect)</span>
+                  {subSect === 'No Bar' && <Check size={14} color="var(--color-primary)" />}
+                </div>
+              )}
               {filteredSubSects.length === 0 && !loadingSubSects ? (
                 <div style={{ padding: 'var(--space-4)', color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', textAlign: 'center' }}>
                   No sub-sects found
